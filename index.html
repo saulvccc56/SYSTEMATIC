@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Pines Interactivo - Visualización Gráfica</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .search-box input {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 1em;
+            width: 300px;
+        }
+        
+        .search-box button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        
+        .search-box button:hover {
+            background: #764ba2;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            border-top: 4px solid #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .diagram-container {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        
+        .connector-diagram {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 40px;
+            min-width: 1200px;
+        }
+        
+        .connector-block {
+            flex: 1;
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .connector-title {
+            text-align: center;
+            font-weight: bold;
+            color: white;
+            background: #667eea;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .pins-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .pin-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            border-left: 4px solid #667eea;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        
+        .pin-row:hover {
+            background: #fff3cd;
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .pin-row.highlight {
+            background: #fff3cd;
+            box-shadow: inset 0 0 10px rgba(255,193,7,0.5);
+            border-left-color: #ffc107;
+        }
+        
+        .pin-number {
+            font-weight: bold;
+            color: white;
+            background: #667eea;
+            padding: 4px 8px;
+            border-radius: 3px;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .pin-name {
+            font-family: 'Courier New', monospace;
+            flex: 1;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .pin-type {
+            font-size: 0.8em;
+            color: white;
+            background: #999;
+            padding: 3px 8px;
+            border-radius: 3px;
+            white-space: nowrap;
+        }
+        
+        .connection-line {
+            flex: 0.5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8em;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .connection-line svg {
+            width: 100%;
+            height: 100%;
+            min-height: 600px;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr {
+            transition: 0.3s;
+        }
+        
+        tr:hover {
+            background: #f0f0f0;
+            cursor: pointer;
+        }
+        
+        tr.highlight {
+            background: #fff3cd;
+            box-shadow: inset 0 0 10px rgba(255,193,7,0.5);
+        }
+        
+        .info-panel {
+            padding: 20px;
+            background: #f9f9f9;
+            border-top: 2px solid #667eea;
+            display: none;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .info-panel.active {
+            display: block;
+        }
+        
+        .info-panel h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .info-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .info-item strong {
+            color: #667eea;
+        }
+        
+        .legend {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+        }
+        
+        .type-ground {
+            background: #ff6b6b;
+        }
+        
+        .type-tx {
+            background: #4ecdc4;
+        }
+        
+        .type-rx {
+            background: #45b7d1;
+        }
+        
+        .type-vcc {
+            background: #f7b731;
+        }
+        
+        .type-control {
+            background: #a29bfe;
+        }
+        
+        .type-i2c {
+            background: #74b9ff;
+        }
+        
+        .type-blindaje {
+            background: #636e72;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔌 Mapa de Pines Interactivo - Esquema Completo</h1>
+            <p>Visualización gráfica de los conectores P1 y P2 con todas las conexiones SAULVC</p>
+        </div>
+        
+        <div class="content">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Buscar por número de pin o nombre...">
+                <button onclick="buscar()">🔍 Buscar</button>
+                <button onclick="limpiar()" style="background: #999;">🗑️ Limpiar</button>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalPins">0</div>
+                    <div class="stat-label">Total de Pines</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="connectorCount">0</div>
+                    <div class="stat-label">Conectores</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="gndCount">0</div>
+                    <div class="stat-label">Pines GND</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="vccCount">0</div>
+                    <div class="stat-label">Pines VCC</div>
+                </div>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color type-ground"></div>
+                    <span>Ground (GND)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color type-tx"></div>
+                    <span>Transmisor (TX)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color type-rx"></div>
+                    <span>Receptor (RX)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color type-vcc"></div>
+                    <span>Alimentación (VCC)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color type-control"></div>
+                    <span>Control</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color type-i2c"></div>
+                    <span>I2C (SDA/SCL)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color type-blindaje"></div>
+                    <span>Blindaje (SHELL)</span>
+                </div>
+            </div>
+            
+            <div class="diagram-container">
+                <div class="connector-diagram" id="diagramContainer">
+                    <div class="connector-block">
+                        <div class="connector-title">P1 - Conector Izquierdo</div>
+                        <div class="pins-list" id="pinsP1Left"></div>
+                    </div>
+                    
+                    <div class="connection-line">
+                        <svg id="connectionSvg" viewBox="0 0 100 600" preserveAspectRatio="xMidYMid meet">
+                            <defs>
+                                <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                    <polygon points="0 0, 10 3, 0 6" fill="#667eea" />
+                                </marker>
+                            </defs>
+                        </svg>
+                    </div>
+                    
+                    <div class="connector-block">
+                        <div class="connector-title">P2 - Conector Derecho</div>
+                        <div class="pins-list" id="pinsP2Right"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table id="pinesTable">
+                    <thead>
+                        <tr>
+                            <th>Conector</th>
+                            <th>Pin #</th>
+                            <th>Nombre del Pin</th>
+                            <th>Tipo</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="info-panel" id="infoPanel">
+                <h3>📋 Detalles del Pin Seleccionado</h3>
+                <div class="info-content" id="infoContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pinesData = [
+            // P1 - Izquierda
+            {connector: 'P1', pin: 61, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 62, name: 'TX2p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P1', pin: 63, name: 'TX2n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P1', pin: 64, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 65, name: 'TX4p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P1', pin: 66, name: 'TX4n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P1', pin: 67, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 68, name: 'TX6p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P1', pin: 69, name: 'TX6n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P1', pin: 70, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 71, name: 'TX8p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P1', pin: 72, name: 'TX8n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P1', pin: 73, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 74, name: 'SCL', type: 'I2C', description: 'Reloj I2C - EEPROM'},
+            {connector: 'P1', pin: 75, name: 'VCC', type: 'VCC', description: 'Alimentación positiva'},
+            {connector: 'P1', pin: 76, name: 'VCC', type: 'VCC', description: 'Alimentación positiva'},
+            {connector: 'P1', pin: 77, name: 'LPWn/PRSn', type: 'Control', description: 'Control bajo consumo/Presencia'},
+            {connector: 'P1', pin: 78, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 79, name: 'RX7n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P1', pin: 80, name: 'RX7p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P1', pin: 81, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 82, name: 'RX5n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P1', pin: 83, name: 'RX5p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P1', pin: 84, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 85, name: 'RX3n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P1', pin: 86, name: 'RX3p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P1', pin: 87, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 88, name: 'RX1n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P1', pin: 89, name: 'RX1p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P1', pin: 90, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P1', pin: 120, name: 'SHELL', type: 'Blindaje', description: 'Blindaje / Pantalla'},
+            
+            // P2 - Derecha
+            {connector: 'P2', pin: 91, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 92, name: 'RX2p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P2', pin: 93, name: 'RX2n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P2', pin: 94, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 95, name: 'RX4p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P2', pin: 96, name: 'RX4n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P2', pin: 97, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 98, name: 'RX6p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P2', pin: 99, name: 'RX6n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P2', pin: 100, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 101, name: 'RX8p', type: 'RX', description: 'Recepción diferencial positiva'},
+            {connector: 'P2', pin: 102, name: 'RX8n', type: 'RX', description: 'Recepción diferencial negativa'},
+            {connector: 'P2', pin: 103, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 104, name: 'INT/RSTn', type: 'Control', description: 'Interrupción / Reset (activo bajo)'},
+            {connector: 'P2', pin: 105, name: 'VCC', type: 'VCC', description: 'Alimentación positiva'},
+            {connector: 'P2', pin: 106, name: 'VCC', type: 'VCC', description: 'Alimentación positiva'},
+            {connector: 'P2', pin: 107, name: 'SDA', type: 'I2C', description: 'Datos I2C - EEPROM'},
+            {connector: 'P2', pin: 108, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 109, name: 'TX7n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P2', pin: 110, name: 'TX7p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P2', pin: 111, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 112, name: 'TX5n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P2', pin: 113, name: 'TX5p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P2', pin: 114, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 115, name: 'TX3n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P2', pin: 116, name: 'TX3p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P2', pin: 117, name: 'GND', type: 'Ground', description: 'Tierra / Referencia'},
+            {connector: 'P2', pin: 118, name: 'TX1n', type: 'TX', description: 'Transmisión diferencial negativa'},
+            {connector: 'P2', pin: 119, name: 'TX1p', type: 'TX', description: 'Transmisión diferencial positiva'},
+            {connector: 'P2', pin: 121, name: 'SHELL', type: 'Blindaje', description: 'Blindaje / Pantalla'},
+        ];
+
+        let allData = [...pinesData];
+
+        function getTypeClass(type) {
+            const classes = {
+                'Ground': 'type-ground',
+                'TX': 'type-tx',
+                'RX': 'type-rx',
+                'VCC': 'type-vcc',
+                'Control': 'type-control',
+                'I2C': 'type-i2c',
+                'Blindaje': 'type-blindaje'
+            };
+            return classes[type] || '';
+        }
+
+        function getColorForType(type) {
+            const colors = {
+                'Ground': '#ff6b6b',
+                'TX': '#4ecdc4',
+                'RX': '#45b7d1',
+                'VCC': '#f7b731',
+                'Control': '#a29bfe',
+                'I2C': '#74b9ff',
+                'Blindaje': '#636e72'
+            };
+            return colors[type] || '#667eea';
+        }
+
+        function renderDiagrams() {
+            const p1Pins = allData.filter(p => p.connector === 'P1').sort((a, b) => a.pin - b.pin);
+            const p2Pins = allData.filter(p => p.connector === 'P2').sort((a, b) => a.pin - b.pin);
+            
+            renderPinsList('pinsP1Left', p1Pins);
+            renderPinsList('pinsP2Right', p2Pins);
+            drawConnections(p1Pins, p2Pins);
+        }
+
+        function renderPinsList(elementId, pins) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+            
+            pins.forEach((pin, index) => {
+                const pinRow = document.createElement('div');
+                pinRow.className = `pin-row ${getTypeClass(pin.type)}`;
+                pinRow.style.borderLeftColor = getColorForType(pin.type);
+                pinRow.innerHTML = `
+                    <span class="pin-number">${pin.pin}</span>
+                    <span class="pin-name">${pin.name}</span>
+                    <span class="pin-type">${pin.type}</span>
+                `;
+                pinRow.onclick = () => mostrarDetalles(pin, index);
+                container.appendChild(pinRow);
+            });
+        }
+
+        function drawConnections(p1Pins, p2Pins) {
+            const svg = document.getElementById('connectionSvg');
+            svg.innerHTML = `
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                        <polygon points="0 0, 10 3, 0 6" fill="#667eea" />
+                    </marker>
+                </defs>
+            `;
+            
+            const pinHeight = 600 / Math.max(p1Pins.length, p2Pins.length);
+            
+            p1Pins.forEach((pin, index) => {
+                const y = index * pinHeight + pinHeight / 2;
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', '10');
+                line.setAttribute('y1', y);
+                line.setAttribute('x2', '90');
+                line.setAttribute('y2', y);
+                line.setAttribute('stroke', getColorForType(pin.type));
+                line.setAttribute('stroke-width', '2');
+                line.setAttribute('opacity', '0.6');
+                svg.appendChild(line);
+            });
+        }
+
+        function inicializar() {
+            renderTable(allData);
+            renderDiagrams();
+            actualizarEstadisticas();
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach((pin, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${pin.connector}</strong></td>
+                    <td><strong>${pin.pin}</strong></td>
+                    <td><code>${pin.name}</code></td>
+                    <td><span style="color: ${getColorForType(pin.type)}; font-weight: bold;">● ${pin.type}</span></td>
+                    <td>${pin.description}</td>
+                `;
+                row.onclick = () => mostrarDetalles(pin, index);
+                tbody.appendChild(row);
+            });
+        }
+
+        function mostrarDetalles(pin, index) {
+            document.querySelectorAll('.pin-row.highlight').forEach(el => el.classList.remove('highlight'));
+            document.querySelectorAll('tr.highlight').forEach(tr => tr.classList.remove('highlight'));
+            
+            const pinRows = document.querySelectorAll('.pin-row');
+            pinRows.forEach(row => {
+                if (row.textContent.includes(pin.pin.toString()) && row.textContent.includes(pin.name)) {
+                    row.classList.add('highlight');
+                }
+            });
+            
+            const rows = document.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                if (row.textContent.includes(pin.pin.toString()) && row.textContent.includes(pin.name)) {
+                    row.classList.add('highlight');
+                }
+            });
+            
+            const infoPanel = document.getElementById('infoPanel');
+            const infoContent = document.getElementById('infoContent');
+            
+            infoContent.innerHTML = `
+                <div class="info-item">
+                    <strong>Conector:</strong> <span style="color: #667eea; font-weight: bold;">${pin.connector}</span>
+                </div>
+                <div class="info-item">
+                    <strong>Número de Pin:</strong> <span style="color: #667eea; font-weight: bold;">${pin.pin}</span>
+                </div>
+                <div class="info-item">
+                    <strong>Nombre:</strong> <span style="font-family: 'Courier New', monospace; font-weight: bold;">${pin.name}</span>
+                </div>
+                <div class="info-item">
+                    <strong>Tipo:</strong> <span style="color: ${getColorForType(pin.type)}; font-weight: bold;">● ${pin.type}</span>
+                </div>
+                <div class="info-item">
+                    <strong>Descripción:</strong> ${pin.description}
+                </div>
+            `;
+            
+            infoPanel.classList.add('active');
+            infoPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function buscar() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (searchTerm === '') {
+                renderTable(allData);
+                renderDiagrams();
+                return;
+            }
+            
+            const filtered = allData.filter(pin => 
+                pin.pin.toString().includes(searchTerm) ||
+                pin.name.toLowerCase().includes(searchTerm) ||
+                pin.connector.toLowerCase().includes(searchTerm) ||
+                pin.type.toLowerCase().includes(searchTerm) ||
+                pin.description.toLowerCase().includes(searchTerm)
+            );
+            
+            renderTable(filtered);
+        }
+
+        function limpiar() {
+            document.getElementById('searchInput').value = '';
+            renderTable(allData);
+            renderDiagrams();
+            document.getElementById('infoPanel').classList.remove('active');
+            document.querySelectorAll('.pin-row.highlight').forEach(el => el.classList.remove('highlight'));
+            document.querySelectorAll('tr.highlight').forEach(tr => tr.classList.remove('highlight'));
+        }
+
+        function actualizarEstadisticas() {
+            const totalPins = allData.length;
+            const connectors = new Set(allData.map(p => p.connector)).size;
+            const gndCount = allData.filter(p => p.name === 'GND').length;
+            const vccCount = allData.filter(p => p.name === 'VCC').length;
+            
+            document.getElementById('totalPins').textContent = totalPins;
+            document.getElementById('connectorCount').textContent = connectors;
+            document.getElementById('gndCount').textContent = gndCount;
+            document.getElementById('vccCount').textContent = vccCount;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('searchInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') buscar();
+            });
+            inicializar();
+        });
+    </script>
+</body>
+</html>
